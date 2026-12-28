@@ -10,14 +10,21 @@ return [
     'api_key'   => is_readable($fichierCle) ? trim((string) file_get_contents($fichierCle)) : '',
     'model'     => 'ilaas/qwen-3.8-27b',
 
-    // Hachage du code d'accès (le code lui-même n'est écrit nulle part) :
-    //   php -r 'echo password_hash("votre-code", PASSWORD_DEFAULT), "\n";'
-    'code_hash' => '',
+    // Les mots de passe d'accès. Seul leur hachage est écrit ici, jamais le mot de passe lui-même :
+    //   php -r 'echo password_hash("votre-mot-de-passe", PASSWORD_DEFAULT), "\n";'
+    // id : un nom court en minuscules, sans point. demos_max : nombre de démos permises, au total,
+    // pour toutes les personnes qui utilisent ce mot de passe (null = sans limite).
+    'comptes' => [
+        ['id' => 'enseignant', 'hash' => '', 'demos_max' => null],
+        ['id' => 'invites',    'hash' => '', 'demos_max' => 10],
+    ],
 
-    // Jeton secret du cookie d'accès (64 caractères hexadécimaux, par exemple : openssl rand -hex 32).
-    // Le MÊME jeton doit figurer dans /etc/apache2/fabrique-jeton.conf (Define FABRIQUE_JETON …).
-    // Changer de mot de passe ? Changez aussi ce jeton : tous les navigateurs seront déconnectés.
-    'jeton_acces' => '',
+    // Deux secrets différents (64 caractères hexadécimaux chacun : openssl rand -hex 32).
+    // - jeton_acces : le MÊME doit figurer dans /etc/apache2/fabrique3d-jeton.conf (Define FABRIQUE3D_JETON …) ;
+    // - secret_comptes : signe le cookie qui retient quel mot de passe a servi. Il ne quitte jamais le serveur.
+    // Changer jeton_acces déconnecte tous les navigateurs.
+    'jeton_acces'    => '',
+    'secret_comptes' => '',
 
     // Limite anti-abus : nombre maximal d'appels à l'IA par fenêtre (en secondes).
     'debit_max'     => 400,

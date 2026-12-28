@@ -77,8 +77,8 @@ Sur une machine modeste, la qualité de l'image baisse automatiquement.
 > Comptez environ 100 à 200 Ko par démo. **Rien n'est supprimé automatiquement** : surveillez la place prise.
 
 > [!CAUTION]
-> **L'accès est sécurisé de façon sommaire, par un simple mot de passe partagé.** Il suffit pour une démo en classe,
-> pas pour protéger des données sensibles. Ni le mot de passe ni la clé d'API ne sont dans ce dépôt.
+> **L'accès est sécurisé de façon sommaire, par de simples mots de passe partagés.** Il suffit pour une démo en classe,
+> pas pour protéger des données sensibles. Ni les mots de passe ni la clé d'API ne sont dans ce dépôt.
 > Les sites générés sont eux aussi réservés à ceux qui ont le mot de passe. Seul le mode étudiant est libre d'accès.
 
 > [!NOTE]
@@ -112,14 +112,18 @@ Ouvrir `index.html` directement ne suffit pas : les modules JavaScript ont besoi
    read -rs CLE && printf '%s' "$CLE" > romeogate.key && unset CLE
    ```
 
-4. Choisir un mot de passe et coller son **hachage** dans `config.php`, ligne `code_hash` :
+4. Choisir un ou plusieurs mots de passe, et coller leur **hachage** dans `config.php`, liste `comptes` :
 
    ```bash
    php -r 'echo password_hash("votre-mot-de-passe", PASSWORD_DEFAULT), "\n";'
    ```
 
-5. Créer un jeton, à mettre à l'identique dans `config.php` (ligne `jeton_acces`) et dans `/etc/apache2/fabrique-jeton.conf`
-   (une seule ligne : `Define FABRIQUE_JETON <le jeton>`) :
+   `demos_max` limite le nombre de démos lancées avec ce mot de passe, toutes personnes confondues (`null` = sans limite).
+   Une demande refusée par l'agent de sécurité et les rejeux ne comptent pas. Une fois la limite atteinte, le mot de passe ne fonctionne plus ;
+   pour remettre son compteur à zéro, supprimer `donnees/comptes/<id>.json`.
+
+5. Créer deux secrets différents avec la commande ci-dessous : `secret_comptes`, dans `config.php` seulement, et `jeton_acces`, à mettre à l'identique
+   dans `config.php` et dans `/etc/apache2/fabrique3d-jeton.conf` (une seule ligne : `Define FABRIQUE3D_JETON <le jeton>`) :
 
    ```bash
    openssl rand -hex 32

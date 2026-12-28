@@ -11,7 +11,7 @@ require __DIR__ . '/../../lib/commun.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     repondre_json(['erreur' => 'Méthode non autorisée.'], 405);
 }
-exiger_connexion();
+$compte = exiger_connexion();
 
 // Moindre privilège, côté serveur : ce que chaque agent a le droit de lire.
 // Même si la page envoyait plus d'informations, l'agent ne recevrait que celles-ci.
@@ -52,6 +52,13 @@ $contexte = is_array($entree['contexte'] ?? null) ? $entree['contexte'] : [];
 $besoin = is_string($contexte['besoin'] ?? null) ? $contexte['besoin'] : '';
 if ($agent === 'product-manager' && !besoin_valide($besoin)) {
     repondre_json(['erreur' => "Cette demande n'a pas été validée par l'agent de sécurité."], 403);
+}
+
+// Mot de passe limité : l'agent de sécurité ouvre la démo, les autres agents ont besoin d'une démo ouverte.
+if ($agent !== 'securite') {
+    exiger_demo_ouverte($compte);
+} elseif (demos_restantes($compte) === 0) {
+    repondre_json(['erreur' => message_limite($compte)], 403);
 }
 
 limiter_debit();
@@ -215,7 +222,12 @@ if ($ok === false || $codeHttp >= 400) {
     envoyer('erreur', ['message' => "L'IA n'a pas répondu (HTTP $codeHttp). $detail"]);
 } else {
     // Le serveur lit lui-même le verdict de l'agent de sécurité (la page ne peut pas le falsifier).
-    if ($agent === 'securite' && verdict_securite($texteComplet) === true) {
+    $accepte = $agent === 'securite' && verdict_securite($texteComplet) === true;
+    if ($accepte && !ouvrir_demo($compte)) {
+        envoyer('erreur', ['message' => message_limite($compte)]);
+        exit;
+    }
+    if ($accepte) {
         memoriser_besoin_valide($besoin);
     }
     envoyer('fin', ['ok' => true]);

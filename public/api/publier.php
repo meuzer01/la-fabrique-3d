@@ -11,7 +11,7 @@ require __DIR__ . '/../../lib/commun.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     repondre_json(['erreur' => 'Méthode non autorisée.'], 405);
 }
-exiger_connexion();
+exiger_demo_ouverte(exiger_connexion());
 
 $entree = lire_json_entree();
 $projet = (string) ($entree['projet'] ?? '');

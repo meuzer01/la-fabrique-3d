@@ -1133,8 +1133,18 @@ async function lancer(besoin, projet) {
     ia.nouvelleSession();
     etat.enCours = false;
     verrouiller(false);
-    if (!ETUDIANT) chargerListeDemos();
+    if (!ETUDIANT) {
+      chargerListeDemos();
+      ia.etatConnexion().then(afficherDemosRestantes);
+    }
   }
+}
+
+// Mot de passe limité : on affiche combien de démos il reste (rien si l'accès est sans limite).
+function afficherDemosRestantes({ restantes, max }) {
+  if (typeof restantes !== 'number') return;
+  $('label[for="besoin"]').textContent = `Que doit construire l'équipe ? · ${
+    restantes === 0 ? 'plus de démo disponible' : `il reste ${restantes} démo${restantes > 1 ? 's' : ''} sur ${max}`}`;
 }
 
 // ——— Version étudiant : la démo tape elle-même la demande, puis rejoue le scénario enregistré ———
@@ -1224,7 +1234,8 @@ async function chargerListeDemos() {
 
 async function initialiser() {
   // Cookie d'accès expiré ou absent : retour à la page de connexion (la version étudiant est libre d'accès).
-  if (!ETUDIANT && !(await ia.etatConnexion()).connecte) {
+  const connexion = ETUDIANT ? null : await ia.etatConnexion();
+  if (connexion && !connexion.connecte) {
     location.replace(`/connexion.html?retour=${encodeURIComponent(location.pathname)}`);
     return;
   }
@@ -1264,6 +1275,11 @@ async function initialiser() {
     if (!besoin) return;
     const connexion = await ia.etatConnexion();
     if (!connexion.connecte && !(await demanderCode())) return;
+    if (connexion.restantes === 0) {
+      afficherDemosRestantes(connexion);
+      annoncer('━━━ ⛔ Plus de démo disponible ━━━', `Ce mot de passe a déjà servi pour ses ${connexion.max} démos. Vous pouvez encore rejouer une démo enregistrée.`);
+      return;
+    }
     if (etat.enCours) return; // double clic pendant la vérification
     etat.enCours = true;
     verrouiller(true);
@@ -1328,7 +1344,10 @@ async function initialiser() {
   $('#dialogue-reponse')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#tiroir').hidden) fermerTiroir(); });
 
-  if (!ETUDIANT) chargerListeDemos();
+  if (!ETUDIANT) {
+    chargerListeDemos();
+    afficherDemosRestantes(connexion);
+  }
 }
 
 initialiser();
