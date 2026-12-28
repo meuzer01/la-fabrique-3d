@@ -228,6 +228,49 @@ function avecCurseur(html) {
   return html.replace(/<\/span>$/, '<span class="curseur"></span></span>');
 }
 
+// À la fin d'une étape, la fenêtre reste ouverte : on a le temps de lire, puis elle se ferme toute seule.
+// Le bouton « Continuer » la ferme tout de suite. Si on se sert de la fenêtre (souris, défilement, clavier),
+// le compte à rebours s'arrête et la démo attend le clic ; en « pas à pas », elle l'attend toujours.
+// Renvoie true si quelqu'un a cliqué.
+const SECONDES_DE_LECTURE = 5;
+function laisserLire() {
+  const panneau = $('#panneau');
+  if (panneau.dataset.nombre === '0' || panneau.classList.contains('reduit')) return false;
+  const barre = $('#suite');
+  const bouton = $('#fermer-fenetre');
+  const occupe = () => !$('#tiroir').hidden || $('dialog[open]');
+  let reste = $('#pas-a-pas').checked ? null : SECONDES_DE_LECTURE; // null : on attend le clic
+  const afficher = () => {
+    bouton.textContent = reste === null ? 'Continuer ▶' : `Continuer ▶ (${reste})`;
+    $('#suite-aide').textContent = reste === null ? 'Prenez le temps de lire, puis cliquez.' : 'Pour garder cette fenêtre ouverte, passez la souris dessus.';
+  };
+  return new Promise((resoudre) => {
+    const fin = new AbortController();
+    const terminer = (clic) => {
+      fin.abort();
+      clearInterval(minuterie);
+      barre.hidden = true;
+      resoudre(clic);
+    };
+    const retenir = () => { if (reste !== null) { reste = null; afficher(); } };
+    const minuterie = setInterval(() => {
+      if (reste === null || occupe()) return;
+      reste--;
+      if (reste <= 0) terminer(false);
+      else afficher();
+    }, 1000);
+    const options = { signal: fin.signal, passive: true };
+    for (const evenement of ['pointermove', 'pointerdown', 'wheel', 'touchmove']) $('#fenetres').addEventListener(evenement, retenir, options);
+    $('#fenetres').addEventListener('keydown', retenir, options);
+    $('#pas-a-pas').addEventListener('change', (e) => { if (e.target.checked) retenir(); }, options);
+    $('#bascule').addEventListener('click', () => terminer(false), options); // fenêtre rangée : rien à lire
+    bouton.addEventListener('click', () => terminer(true), options);
+    afficher();
+    barre.hidden = false;
+    if (!occupe()) bouton.focus({ preventScroll: true });
+  });
+}
+
 const nomDe = (id) => (AGENTS[id] || ORCHESTRATEUR).nom;
 
 // Pendant un trajet, l'étiquette de l'orchestrateur dit ce qu'il porte.
@@ -267,6 +310,7 @@ const ui = {
   },
 
   async relais(numero, agents, mission, correction) {
+    const dejaConfirme = await laisserLire();
     etat.etape = numero;
     dessinerEtapes();
     const qui = agents.length ? agents.join(' ∥ ') : 'orchestrateur';
@@ -280,7 +324,7 @@ const ui = {
     }
     viderFenetres();
     etat.scene?.reprendreLaCamera();
-    if ($('#pas-a-pas').checked) {
+    if ($('#pas-a-pas').checked && !dejaConfirme) {
       const bouton = $('#continuer');
       bouton.hidden = false;
       bouton.focus();
@@ -290,9 +334,10 @@ const ui = {
       await pause(700);
     }
     if (numero === 1) await porterLaDemande();
-    // Bilan : on regarde d'abord la fusée du DevOps partir, puis toute l'équipe fait la fête.
+    // Bilan : la fenêtre du DevOps est fermée, on regarde sa fusée partir, puis toute l'équipe fait la fête.
     if (numero === ETAPES.length && etat.scene && $('#carte-devops').dataset.etat === 'fini') {
-      await pause(1000);
+      etat.scene.decoller();
+      await new Promise((r) => setTimeout(r, 3000));
       etat.scene.feter();
       await pause(2600);
     }
@@ -327,7 +372,6 @@ const ui = {
     if (final) li.className = 'final';
     li.innerHTML = `<a href="${echapper(url)}" target="_blank" rel="noopener">${final ? '🌐 ' : ''}${echapper(chemin)}</a>`;
     $('#serveur').append(li);
-    if (final) etat.scene?.decoller(); // la fusée du DevOps
   },
 
   note(texte) {
@@ -423,6 +467,7 @@ const ui = {
       fin(texte) {
         fini = true;
         doc.innerHTML = markdown(texte);
+        corps.scrollTop = 0; // terminé : on peut le lire depuis le début
       },
     };
   },
@@ -542,7 +587,7 @@ const ui = {
         const lu = lireReponseDuDeveloppeur(texte, true);
         fichiers = lu.fichiers;
         if (lu.enCours) courant = lu.enCours;
-        if (lu.dansLePlan) etatCarte('developpeur', 'travail', 'Je choisis mes erreurs en secret… 🤫');
+        if (lu.dansLePlan) etatCarte('developpeur', 'travail', 'Je lis les spécifications et l’architecture…');
         else if (lu.dansLesNotes) etatCarte('developpeur', 'travail', 'Je liste mes corrections…');
         dessiner(!lu.dansLesNotes);
         if (!choix) editeur.scrollTop = editeur.scrollHeight;
@@ -553,7 +598,8 @@ const ui = {
         courant = fichiers['script.js'] !== undefined ? 'script.js' : Object.keys(fichiers)[0];
         dessiner(false);
         if (mode === 'creation') {
-          pied.innerHTML = `<div class="secret">🤫 Le développeur débutant a glissé ${lireBugsSecrets(resultat.secrets).length || 'quelques'} erreur(s) dans ce code, sans le dire. Le Test Engineer et le Code Reviewer vont-ils les trouver ? Réponse au bilan.</div>`;
+          editeur.scrollTop = 0;
+          pied.innerHTML = `<div class="secret">🔎 Première version terminée. Le Test Engineer et le Code Reviewer vont maintenant la contrôler.</div>`;
         } else {
           const corrige = resultat.notes.split(/BUGS?\s+SECRETS?/i)[0];
           pied.innerHTML = corrige.trim() ? `<div class="notes"><strong>Ce que le développeur dit avoir corrigé</strong> (lignes modifiées en vert) :${markdown(corrige.replace(/^CORRECTIONS\s*/i, ''))}</div>` : '';
@@ -1097,7 +1143,7 @@ const CLE_LECTURE_VUE = 'fabrique-etudiant-lecture';
 
 function preparerVersionEtudiant() {
   // Ce qui n'a pas de sens sans mot de passe : rejouer une autre démo, se déconnecter, les réponses du bilan.
-  ['#demos', 'label[for="demos"]', '.deconnexion', '#dialogue-code', '#dialogue-reponse'].forEach((s) => $(s)?.remove());
+  ['#demos', 'label[for="demos"]', '.deconnexion', '#dialogue-code', '#dialogue-reponse', '#accueil-idees'].forEach((s) => $(s)?.remove());
   const besoin = $('#besoin');
   besoin.value = '';
   besoin.readOnly = true;
@@ -1109,11 +1155,6 @@ function preparerVersionEtudiant() {
   lancer.classList.add('lecture');
   annoncer('Démo enregistrée : une équipe d’agents IA construit un minuteur Pomodoro',
     'Cliquez sur « ▶ Lecture de la démo ». Vous pouvez la relire autant de fois que vous voulez, et cliquer sur un agent pour découvrir son rôle.');
-  const idees = $('#idees-accueil');
-  if (idees) {
-    idees.previousElementSibling.innerHTML = '🛡️ Avant tout, l’<strong>agent de sécurité</strong> vérifie la demande : seuls les <strong>petits projets d’une page</strong> sont acceptés (pas d’action sur le serveur, pas d’attaque, pas de framework lourd).';
-    idees.remove();
-  }
   let dejaVue = false;
   try { dejaVue = localStorage.getItem(CLE_LECTURE_VUE) === 'oui'; } catch {}
   if (!dejaVue) {
@@ -1162,7 +1203,15 @@ async function taperLaDemande(texte) {
   }
   besoin.classList.remove('saisie-auto');
   await new Promise((r) => setTimeout(r, 600));
-  await etat.scene?.poster(); // la demande tombe dans la boîte aux lettres
+  await posterLaDemande();
+}
+
+// La demande tombe dans la boîte aux lettres : l'orchestrateur viendra l'y chercher.
+async function posterLaDemande() {
+  $('#accueil')?.remove();
+  viderFenetres();
+  etat.scene?.reprendreLaCamera();
+  await etat.scene?.poster();
 }
 
 async function chargerListeDemos() {
@@ -1215,7 +1264,11 @@ async function initialiser() {
     if (!besoin) return;
     const connexion = await ia.etatConnexion();
     if (!connexion.connecte && !(await demanderCode())) return;
+    if (etat.enCours) return; // double clic pendant la vérification
+    etat.enCours = true;
+    verrouiller(true);
     ia.nouvelleSession();
+    await posterLaDemande();
     lancer(besoin);
   });
 
@@ -1226,7 +1279,11 @@ async function initialiser() {
     try {
       const demo = await ia.chargerDemo(id);
       $('#besoin').value = demo.besoin;
+      if (etat.enCours) return;
+      etat.enCours = true;
+      verrouiller(true);
       ia.demarrerRejeu(demo);
+      await posterLaDemande();
       lancer(demo.besoin, demo.id);
     } catch (erreur) {
       annoncer('━━━ ✖ Rejeu impossible ━━━', erreur.message, true);

@@ -7,8 +7,8 @@
   <meta name="description" content="Une équipe d'agents IA construit un site web sous vos yeux, dans un open space en 3D : démonstration pédagogique de l'orchestration d'agents.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='8' y='12' width='48' height='40' rx='12' fill='%23b45309'/><circle cx='24' cy='32' r='5' fill='white'/><circle cx='40' cy='32' r='5' fill='white'/></svg>">
   <script>
-    // Lecture du scénario enregistré : la classe est posée avant l'affichage, pour masquer d'emblée ce qui ne la concerne pas.
-    document.documentElement.classList.add('etudiant');
+    // Mode étudiant (/etudiant/) : la classe est posée avant l'affichage, pour masquer d'emblée ce qui ne le concerne pas.
+    if (location.pathname.startsWith('/etudiant')) document.documentElement.classList.add('etudiant');
   </script>
   <!-- Three.js est hébergé avec le site : aucun appel à un serveur extérieur. -->
   <script type="importmap">
@@ -61,7 +61,7 @@
     <div class="bandeau">
       <div class="annonce" id="annonce" aria-live="polite">
         <div class="annonce-ligne">En attente d'un besoin…</div>
-        <div class="annonce-mission">Lancez l'équipe. Cliquez sur un agent pour découvrir son rôle.</div>
+        <div class="annonce-mission">Tapez ce que l'équipe doit construire, puis lancez-la. Cliquez sur un agent pour découvrir son rôle.</div>
       </div>
       <div class="boucle" id="boucle"><span id="compteur-boucle">↩ boucle de correction</span></div>
       <button id="continuer" class="bouton-principal" type="button" hidden>Continuer ▶</button>
@@ -77,6 +77,10 @@
         <li>🐛 Le développeur est <strong>débutant</strong> : ses erreurs seront-elles trouvées ?</li>
       </ul>
       <p class="astuce">Cliquez sur un agent pour découvrir son rôle. Faites glisser la souris pour tourner autour de la scène, et utilisez la molette pour zoomer.</p>
+      <div class="accueil-idees" id="accueil-idees">
+        <p>🛡️ Seuls les <strong>petits projets d'une page</strong> sont acceptés. Quelques idées, à cliquer :</p>
+        <div id="idees-accueil"></div>
+      </div>
     </section>
 
     <div class="barre-bas">
@@ -99,6 +103,10 @@
     <section class="panneau" id="panneau" aria-label="Le travail en direct" data-nombre="0">
       <button id="bascule" class="bascule" type="button" aria-expanded="true" aria-controls="fenetres" title="Masquer ou afficher le détail">▶</button>
       <div id="fenetres" class="fenetres" data-nombre="0"></div>
+      <div id="suite" class="suite" hidden>
+        <span id="suite-aide"></span>
+        <button id="fermer-fenetre" class="bouton-principal" type="button">Continuer ▶</button>
+      </div>
     </section>
   </main>
 

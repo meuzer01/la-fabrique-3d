@@ -2,7 +2,7 @@
 
 **Une équipe d'agents IA construit un site web sous vos yeux, dans un open space en 3D.**
 
-▶ **Voir la démo : https://factory2.fmeuzeret.mmi-troyes.fr** (sans mot de passe)
+▶ **Voir la démo : https://factory2.fmeuzeret.mmi-troyes.fr/etudiant/** (sans mot de passe)
 
 ![L'open space : l'orchestrateur au centre, chaque agent dans son univers](docs/open-space.png)
 
@@ -35,18 +35,24 @@ C'est la variante 3D de [La Fabrique](https://github.com/meuzer01/la-fabrique-ag
 | Code Reviewer | une bibliothèque, une loupe et un crayon rouge géants |
 | DevOps | des baies de serveurs et une fusée |
 
-## Une démo enregistrée
+## Deux modes
 
-Cette version **rejoue toujours le même scénario** (un minuteur Pomodoro), écrit à la main pour garantir la suite des erreurs et des corrections.
-**Aucune IA n'est appelée**, aucune clé d'API n'est nécessaire, et rien n'est publié pendant la lecture.
-Les tests, eux, sont **réellement exécutés** dans le navigateur, sur les vraies versions du minuteur.
+| | **Mode étudiant** (`/etudiant/`) | **Mode normal** (`/`) |
+|---|---|---|
+| Accès | libre | mot de passe |
+| Demande | toujours la même : un minuteur Pomodoro, tapé par la démo | celle que l'on tape |
+| Agents | un scénario enregistré, écrit à la main pour garantir la suite des erreurs et des corrections | de **vrais appels à une IA**, en direct |
+| Publication | aucune : le site final existe déjà | le DevOps **publie réellement** le site |
+| Clé d'API | inutile | **obligatoire**, sur le serveur |
 
-Pour faire travailler de vrais agents IA, utilisez [la version 2D](https://github.com/meuzer01/la-fabrique-agents-ia), qui explique comment mettre sa propre clé.
+Dans les deux modes, les tests sont **réellement exécutés** dans le navigateur, sur les vraies versions du site.
+Le mode normal enregistre chaque démo : on peut ensuite la rejouer sans appeler l'IA.
 
 ## Commandes
 
+- **Continuer** : à la fin de chaque étape, la fenêtre reste ouverte 5 secondes, puis se ferme. Le bouton la ferme tout de suite ; passer la souris sur la fenêtre arrête le compte à rebours, pour lire tranquillement.
 - **Pas à pas** : l'orchestrateur attend votre clic avant chaque étape (pratique pour expliquer).
-- **Vitesse** : du rythme rapide au très lent ×4, modifiable pendant la lecture. En lent ×2, la démo dure environ 4 minutes.
+- **Vitesse** : du rythme rapide au très lent ×4, modifiable pendant la lecture. En lent ×2, la lecture étudiant dure environ 5 minutes.
 - **Clic sur un agent** : son rôle, ses outils et son fichier `.md`.
 - **Souris** : glisser pour tourner autour de la scène, molette pour zoomer. « Suivre l'action » rend la main à la caméra automatique.
 - **Flèche au bord du panneau** : masque le détail pour ne regarder que la 3D.
@@ -56,22 +62,86 @@ Pour faire travailler de vrais agents IA, utilisez [la version 2D](https://githu
 - HTML, CSS et **JavaScript** natifs (modules ES), sans étape de compilation ;
 - [**Three.js**](https://threejs.org) r188 pour la 3D, **hébergé avec le site** (`public/vendor/three/`, licence MIT) : aucun CDN, aucun appel extérieur ;
 - aucun modèle 3D à télécharger : robots, bureaux et objets sont **construits en code** avec des formes simples ;
-- aucun PHP, aucune base de données : le site est **100 % statique**.
+- **PHP 8.2+** (extension `curl`), pour le mode normal seulement : appels à l'IA en streaming, mot de passe, publication. Aucune base de données ;
+- une IA **compatible OpenAI** (`/v1/chat/completions`), ici Qwen 3.8 sur le serveur de l'université de Reims.
 
 Si le navigateur ne peut pas afficher la 3D (WebGL), la démo se déroule quand même avec les panneaux.
 Si le système demande de réduire les animations, l'orchestrateur se déplace instantanément.
 Sur une machine modeste, la qualité de l'image baisse automatiquement.
 
-## Lancer le site sur son ordinateur
+## ⚠️ Avant d'installer le mode normal
+
+> [!WARNING]
+> **Le DevOps publie réellement les sites générés.** Chaque démo écrit de vrais fichiers sur le serveur :
+> `public/versiontest/` (une version par correction), `public/sites/` (la version finale) et `donnees/demos/`.
+> Comptez environ 100 à 200 Ko par démo. **Rien n'est supprimé automatiquement** : surveillez la place prise.
+
+> [!CAUTION]
+> **L'accès est sécurisé de façon sommaire, par un simple mot de passe partagé.** Il suffit pour une démo en classe,
+> pas pour protéger des données sensibles. Ni le mot de passe ni la clé d'API ne sont dans ce dépôt.
+> Les sites générés sont eux aussi réservés à ceux qui ont le mot de passe. Seul le mode étudiant est libre d'accès.
+
+> [!NOTE]
+> **Un outil pédagogique, pas un générateur de sites.** Les pages produites sont des exercices, avec des erreurs glissées
+> volontairement au départ et aucune garantie de qualité ou de sécurité.
+
+## Installer
+
+### Le mode étudiant seul (aucune clé)
 
 ```bash
 cd public
-python3 -m http.server 8000
+php -S 127.0.0.1:8000
 ```
 
-Puis ouvrir http://localhost:8000. (Ouvrir `index.html` directement ne suffit pas : les modules JavaScript ont besoin d'un serveur.)
+Puis ouvrir http://127.0.0.1:8000/etudiant/. N'importe quel serveur de fichiers convient aussi (`python3 -m http.server 8000`).
+Ouvrir `index.html` directement ne suffit pas : les modules JavaScript ont besoin d'un serveur.
 
-Pour un vrai serveur, copier `public/` et s'inspirer de [`apache-exemple.conf`](apache-exemple.conf).
+### Le mode normal, avec sa propre clé d'API
+
+1. Copier le projet sur un serveur **Apache 2.4** avec **PHP-FPM 8.2+**, puis créer la configuration :
+
+   ```bash
+   cp config.exemple.php config.php
+   ```
+
+2. Dans `config.php`, adapter `api_url` et `model` à votre service d'IA.
+3. Écrire la clé dans le fichier `romeogate.key`, à côté de `config.php` (`read -s` évite de la laisser dans l'historique) :
+
+   ```bash
+   read -rs CLE && printf '%s' "$CLE" > romeogate.key && unset CLE
+   ```
+
+4. Choisir un mot de passe et coller son **hachage** dans `config.php`, ligne `code_hash` :
+
+   ```bash
+   php -r 'echo password_hash("votre-mot-de-passe", PASSWORD_DEFAULT), "\n";'
+   ```
+
+5. Créer un jeton, à mettre à l'identique dans `config.php` (ligne `jeton_acces`) et dans `/etc/apache2/fabrique-jeton.conf`
+   (une seule ligne : `Define FABRIQUE_JETON <le jeton>`) :
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+6. Protéger les secrets, et laisser le serveur web écrire là où les démos sont publiées :
+
+   ```bash
+   chgrp www-data config.php romeogate.key && chmod 640 config.php romeogate.key
+   ```
+
+   ```bash
+   mkdir -p donnees public/versiontest public/sites && chgrp www-data donnees public/versiontest public/sites && chmod 2775 donnees public/versiontest public/sites
+   ```
+
+7. Configurer Apache à partir de [`apache-exemple.conf`](apache-exemple.conf), qui filtre les accès et bloque le PHP dans les sites générés.
+
+`config.php` et la clé sont **hors du dossier public** et ignorés par Git. La clé n'est **jamais envoyée au navigateur** :
+la page appelle `public/api/agent.php`, qui l'ajoute côté serveur.
+
+Pour essayer en local, `php -S` sert aussi le mode normal une fois `config.php` et la clé en place.
+Il désactive alors le mot de passe : à n'utiliser que sur votre machine.
 
 ## Organisation du code
 
@@ -85,7 +155,8 @@ Pour un vrai serveur, copier `public/` et s'inspirer de [`apache-exemple.conf`](
 | `public/js/scene/decor.js` | la salle, le bureau central, la boîte aux lettres |
 | `public/js/scene/chemins.js` | la recherche de chemin (A*) : l'orchestrateur contourne les bureaux |
 | `public/js/scene/outils3d.js` | les outils de modélisation |
-| `public/projet/` | `CLAUDE.md` et les fichiers des agents, tels qu'on les lit dans la démo |
+| `public/api/`, `lib/` | la partie serveur du mode normal : appel à l'IA, publication, démos, connexion |
+| `public/projet/` | `CLAUDE.md` et les fichiers des agents : en mode normal, ce sont les consignes exactes envoyées à l'IA |
 | `scenario-etudiant/` | les textes du scénario ; après modification : `node outils/construire-scenario.mjs` |
 
 Le moteur ne connaît pas la 3D : il demande « transfère `specs.md` à l'architecte », et la scène l'anime.

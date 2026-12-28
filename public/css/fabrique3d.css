@@ -2,7 +2,13 @@
 .trois-d { font-size: .62em; vertical-align: 4px; color: #fff; background: #ea580c; border-radius: 6px; padding: 2px 7px; letter-spacing: .03em; }
 .entete { padding: 9px 18px; position: relative; z-index: 20; }
 .marque p { display: none; }
-.besoin textarea { font-size: .85rem; line-height: 1.35; }
+.besoin textarea { font-size: .85rem; line-height: 1.35; min-width: 0; }
+/* Mode normal : plus de réglages, donc sur deux lignes, pour laisser la place à la demande. */
+@media (min-width: 901px) {
+  html:not(.etudiant) .reglages { flex-wrap: wrap; justify-content: flex-end; gap: 6px 10px; max-width: 430px; font-size: .88rem; }
+  html:not(.etudiant) .reglages select { padding: .3em .4em; max-width: 180px; }
+  html:not(.etudiant) .reglages .bouton-secondaire { padding: .3em .8em; }
+}
 
 .atelier { position: relative; display: block; overflow: hidden; --droite: 0px; }
 .scene3d { position: absolute; inset: 0; background: linear-gradient(#f7f1e4, #e2d6bf); }
@@ -68,13 +74,18 @@
 
 /* ——— Accueil ——— */
 .accueil {
-  position: absolute; z-index: 6; left: 14px; bottom: 100px; width: min(400px, calc(100% - 28px)); padding: 14px 20px;
+  position: absolute; z-index: 6; left: 14px; bottom: var(--bas, 100px); width: min(400px, calc(100% - 28px)); padding: 14px 20px;
+  max-height: calc(100% - var(--haut, 100px) - var(--bas, 100px)); overflow: auto;
   background: rgb(255 253 248 / .95); border: 1.5px solid var(--trait); box-shadow: var(--ombre); font-size: .93rem;
 }
 .accueil h2 { margin: 0 30px 6px 0; font-size: 1.12rem; }
 .accueil ul { list-style: none; margin: 0; padding: 0; }
 .accueil .fermer { width: 30px; height: 30px; }
 .accueil .astuce { margin: 8px 0 0; font-size: .86rem; }
+.accueil-idees p { margin: 10px 0 6px; font-size: .88rem; }
+.accueil-idees .idees { gap: 5px; margin: 0; }
+.accueil-idees .idee { font-size: .8rem; padding: 4px 11px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:not(.etudiant) .accueil .astuce { display: none; } /* déjà dit dans le bandeau, et la place est comptée */
 
 /* ——— Fichiers et journal ——— */
 .explorateur {
@@ -84,12 +95,19 @@
 .explorateur[hidden] { display: none; }
 
 /* ——— Panneau du travail en direct ——— */
-.panneau { position: absolute; z-index: 7; top: 12px; right: 14px; bottom: 12px; width: min(48%, 860px); display: flex; transition: transform .35s ease; }
+.panneau { position: absolute; z-index: 7; top: 12px; right: 14px; bottom: 12px; width: min(48%, 860px); display: flex; flex-direction: column; gap: 10px; transition: transform .35s ease; }
 .panneau[data-nombre="0"] { display: none; }
 .panneau[data-nombre="2"] { width: min(56%, 1080px); }
 .panneau.large { width: min(66%, 1240px); }
 .panneau.reduit { transform: translateX(calc(100% + 14px)); }
 .panneau .fenetres { flex: 1; min-width: 0; }
+.suite {
+  flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 8px 10px 8px 16px;
+  background: var(--papier); border: 1.5px solid var(--trait); border-radius: var(--rayon); box-shadow: var(--ombre);
+}
+.suite[hidden] { display: none; }
+.suite span { color: var(--encre-douce); font-size: .88rem; }
+.suite .bouton-principal { flex: none; min-width: 9.6em; }
 .panneau .fenetres[data-nombre="2"] { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
 .bascule {
   position: absolute; left: -30px; top: 50%; margin-top: -30px; width: 30px; height: 60px; border: 1.5px solid var(--trait); border-right: 0;
@@ -117,7 +135,7 @@
   .panneau .fenetres[data-nombre="2"] { overflow: auto; grid-template-rows: auto; }
   .fenetre { min-height: 0; }
   .panneau .fenetres[data-nombre="2"] .fenetre { min-height: 380px; }
-  .accueil { bottom: 12px; }
+  .accueil { bottom: 12px; max-height: calc(100% - var(--haut, 100px) - 12px); }
   .barre-bas .etapes { display: none; }
   .etiquette-nom { font-size: .7rem; padding: 2px 7px; }
 }

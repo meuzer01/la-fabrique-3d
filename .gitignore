@@ -1,7 +1,12 @@
-# Secrets : cette version n'en utilise aucun, et ils n'ont rien à faire dans un dépôt.
+# Secrets : ils restent sur le serveur, jamais dans le dépôt.
 config.php
 *.key
 .env
 .env.*
 
 .DS_Store
+
+# Données produites pendant les démos
+/donnees/
+/public/versiontest/
+/public/sites/
