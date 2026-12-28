@@ -1,0 +1,7 @@
+# Secrets : cette version n'en utilise aucun, et ils n'ont rien à faire dans un dépôt.
+config.php
+*.key
+.env
+.env.*
+
+.DS_Store

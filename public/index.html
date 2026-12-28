@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La Fabrique 3D</title>
+  <meta name="description" content="Une équipe d'agents IA construit un site web sous vos yeux, dans un open space en 3D : démonstration pédagogique de l'orchestration d'agents.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='8' y='12' width='48' height='40' rx='12' fill='%23b45309'/><circle cx='24' cy='32' r='5' fill='white'/><circle cx='40' cy='32' r='5' fill='white'/></svg>">
+  <script>
+    // Lecture du scénario enregistré : la classe est posée avant l'affichage, pour masquer d'emblée ce qui ne la concerne pas.
+    document.documentElement.classList.add('etudiant');
+  </script>
+  <!-- Three.js est hébergé avec le site : aucun appel à un serveur extérieur. -->
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/addons/" } }
+  </script>
+  <link rel="stylesheet" href="/css/fabrique.css">
+  <link rel="stylesheet" href="/css/fabrique3d.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <header class="entete">
+    <div class="marque">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="26" width="52" height="30" rx="4" fill="#1f2430"/><path d="M6 26l14-10v10l14-10v10l14-10v10" fill="#1f2430"/><rect x="44" y="6" width="8" height="18" fill="#1f2430"/><rect x="14" y="36" width="8" height="8" fill="#f59e0b"/><rect x="28" y="36" width="8" height="8" fill="#f59e0b"/><rect x="42" y="36" width="8" height="8" fill="#f59e0b"/></svg>
+      <div>
+        <h1>La Fabrique <span class="trois-d">3D</span></h1>
+        <p>une équipe d'agents IA construit un site sous vos yeux</p>
+      </div>
+    </div>
+
+    <form id="form-besoin" class="besoin">
+      <label for="besoin">Que doit construire l'équipe ?</label>
+      <div class="besoin-ligne">
+        <textarea id="besoin" rows="2" maxlength="600" required>Construis : un minuteur Pomodoro (25 min travail / 5 min pause) avec boutons démarrer, pause et réinitialiser.</textarea>
+        <button id="lancer" class="bouton-principal" type="submit">▶ Lancer l'équipe</button>
+      </div>
+    </form>
+
+    <div class="reglages">
+      <label class="interrupteur" title="L'orchestrateur attend votre clic avant chaque passage de relais : pratique pour expliquer.">
+        <input type="checkbox" id="pas-a-pas"> <span>Pas à pas</span>
+      </label>
+      <label class="sr" for="demos">Rejouer une démo enregistrée</label>
+      <select id="demos"><option value="">↺ Rejouer une démo…</option></select>
+      <label class="sr" for="ralenti">Vitesse du rejeu</label>
+      <select id="ralenti" title="Un rejeu est ralenti pour laisser le temps de lire chaque étape (modifiable pendant le rejeu).">
+        <option value="1">Rejeu : rythme rapide</option>
+        <option value="2">Rejeu : lent ×2</option>
+        <option value="3" selected>Rejeu : lent ×3</option>
+        <option value="4">Rejeu : très lent ×4</option>
+      </select>
+      <button id="bouton-aide" class="bouton-secondaire" type="button">? Comment ça marche</button>
+      <a class="bouton-secondaire deconnexion" href="/api/connexion.php?deconnexion=1" title="Se déconnecter">⎋</a>
+    </div>
+  </header>
+
+  <main class="atelier" id="atelier">
+    <div id="scene3d" class="scene3d" role="img" aria-label="L'open space en 3D : l'orchestrateur au centre, chaque agent à son bureau"></div>
+    <div id="etiquettes" class="etiquettes"></div>
+
+    <div class="bandeau">
+      <div class="annonce" id="annonce" aria-live="polite">
+        <div class="annonce-ligne">En attente d'un besoin…</div>
+        <div class="annonce-mission">Lancez l'équipe. Cliquez sur un agent pour découvrir son rôle.</div>
+      </div>
+      <div class="boucle" id="boucle"><span id="compteur-boucle">↩ boucle de correction</span></div>
+      <button id="continuer" class="bouton-principal" type="button" hidden>Continuer ▶</button>
+    </div>
+
+    <section class="accueil" id="accueil" aria-labelledby="titre-accueil">
+      <button class="fermer" type="button" id="fermer-accueil" aria-label="Fermer">✕</button>
+      <h2 id="titre-accueil">Bienvenue dans l'open space</h2>
+      <ul>
+        <li>📮 La demande du client arrive dans la <strong>boîte aux lettres</strong>.</li>
+        <li>🚶 L'<strong>orchestrateur</strong> porte les fichiers <code>.md</code> d'un agent à l'autre : c'est le <strong>papier</strong> qu'il tient à la main.</li>
+        <li>💻 Quand un agent travaille, un <strong>panneau</strong> montre ce qu'il écrit.</li>
+        <li>🐛 Le développeur est <strong>débutant</strong> : ses erreurs seront-elles trouvées ?</li>
+      </ul>
+      <p class="astuce">Cliquez sur un agent pour découvrir son rôle. Faites glisser la souris pour tourner autour de la scène, et utilisez la molette pour zoomer.</p>
+    </section>
+
+    <div class="barre-bas">
+      <div class="outils-vue">
+        <button id="bouton-fichiers" class="bouton-secondaire" type="button" aria-expanded="false" aria-controls="explorateur">📁 Fichiers et journal</button>
+        <button id="suivre" class="bouton-secondaire" type="button" hidden>🎥 Suivre l'action</button>
+      </div>
+      <ol id="etapes" class="etapes" aria-label="Étapes de CLAUDE.md"></ol>
+    </div>
+
+    <aside class="explorateur" id="explorateur" aria-label="Fichiers du projet" hidden>
+      <h2>Le projet <small>tel qu'il serait dans Claude Code</small></h2>
+      <div id="arbre" class="arbre"></div>
+      <h2>Sur le serveur</h2>
+      <ul id="serveur" class="serveur"><li class="vide">Rien de publié pour l'instant.</li></ul>
+      <h2>Journal de l'orchestrateur</h2>
+      <ol id="journal" class="journal"></ol>
+    </aside>
+
+    <section class="panneau" id="panneau" aria-label="Le travail en direct" data-nombre="0">
+      <button id="bascule" class="bascule" type="button" aria-expanded="true" aria-controls="fenetres" title="Masquer ou afficher le détail">▶</button>
+      <div id="fenetres" class="fenetres" data-nombre="0"></div>
+    </section>
+  </main>
+
+  <aside id="tiroir" class="tiroir" hidden aria-labelledby="tiroir-titre">
+    <button id="fermer-tiroir" class="fermer" type="button" aria-label="Fermer">✕</button>
+    <div id="tiroir-contenu"></div>
+  </aside>
+
+  <dialog id="dialogue-code" class="dialogue">
+    <form method="dialog" id="form-code">
+      <h2>Code d'accès</h2>
+      <p>Lancer une construction utilise l'IA de l'université et publie des fichiers sur le serveur : un code est nécessaire.</p>
+      <label for="code">Code</label>
+      <input type="password" id="code" autocomplete="current-password" required>
+      <p id="erreur-code" class="erreur" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="bouton-secondaire" id="annuler-code">Annuler</button>
+        <button type="submit" class="bouton-principal">Valider</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogue-alerte" class="dialogue dialogue-alerte" aria-labelledby="alerte-titre">
+    <h2 id="alerte-titre">⚠️ Le développeur ne s'en sort pas</h2>
+    <p id="alerte-resume"></p>
+    <ul id="alerte-problemes"></ul>
+    <p><strong>Rien n'est déployé tant qu'il reste des erreurs.</strong> L'orchestrateur ne décide pas seul : que voulez-vous faire ?</p>
+    <div class="actions">
+      <button type="button" class="bouton-principal" data-choix="relancer">↻ Relancer une itération</button>
+      <button type="button" class="bouton-secondaire" data-choix="deployer">🚀 Déployer quand même</button>
+      <button type="button" class="bouton-secondaire danger" data-choix="arreter">⏹ Arrêter le projet</button>
+    </div>
+  </dialog>
+
+  <dialog id="dialogue-reponse" class="dialogue dialogue-reponse" aria-labelledby="reponse-question">
+    <button class="fermer" type="button" data-fermer aria-label="Fermer">✕</button>
+    <p class="surtitre">💡 Une réponse possible</p>
+    <h2 id="reponse-question"></h2>
+    <div id="reponse-contenu"></div>
+  </dialog>
+
+  <dialog id="dialogue-aide" class="dialogue dialogue-large">
+    <button class="fermer" type="button" data-fermer aria-label="Fermer">✕</button>
+    <h2>Comment ça marche ?</h2>
+    <div class="cartes-aide">
+      <article><h3>1. Des spécialistes</h3><p>Plutôt qu'une seule IA qui fait tout, on crée une <strong>équipe</strong> : chaque agent a un rôle précis, décrit dans son propre fichier <code>.md</code>.</p></article>
+      <article><h3>2. Un chef d'orchestre</h3><p>L'<strong>orchestrateur</strong> suit le processus écrit dans <code>CLAUDE.md</code>. Il ne code pas : il <strong>délègue</strong>, transmet les fichiers et lit les verdicts.</p></article>
+      <article><h3>3. Des fichiers comme messagerie</h3><p>Chaque agent a un <strong>contexte isolé</strong> : il ne voit pas la conversation, seulement les fichiers qu'on lui donne (<code>specs.md</code>, <code>revue.md</code>…).</p></article>
+      <article><h3>4. Le moindre privilège</h3><p>Chaque agent n'a que les <strong>outils</strong> nécessaires. Le Code Reviewer peut lire le code, pas le modifier. Le développeur ne peut pas lancer les tests. Et l'agent de <strong>sécurité</strong> filtre les demandes avant tout le monde.</p></article>
+    </div>
+
+    <div class="deux-colonnes">
+      <section>
+        <h3>Anatomie d'un projet Claude Code</h3>
+<pre class="arbre-aide"><span class="d">mon-projet/</span>
+├── <b>CLAUDE.md</b>            <i>← consignes de l'orchestrateur</i>
+├── <span class="d">.claude/</span>
+│   ├── settings.json    <i>← autorisations (commandes permises…)</i>
+│   └── <span class="d">agents/</span>          <i>← un fichier par agent</i>
+│       ├── securite.md
+│       ├── product-manager.md
+│       ├── architecte.md
+│       ├── developpeur.md
+│       ├── testeur.md
+│       ├── code-reviewer.md
+│       └── devops.md
+├── <span class="d">livrables/</span>           <i>← les fichiers échangés</i>
+│   ├── controle.md
+│   ├── specs.md
+│   ├── architecture.md
+│   ├── rapport-tests.md
+│   └── revue.md
+├── <span class="d">app/</span>                 <i>← le code produit</i>
+└── <span class="d">tests/</span>               <i>← les tests automatiques</i></pre>
+      </section>
+      <section>
+        <h3>Anatomie d'un fichier d'agent</h3>
+<pre class="fichier-aide"><span class="fm">---</span>
+<span class="cle">name:</span> testeur            <i>← son identifiant</i>
+<span class="cle">description:</span> Écrit et…  <i>← quand l'appeler</i>
+<span class="cle">tools:</span> Read, Write, Bash <i>← ses SEULS outils</i>
+<span class="cle">model:</span> qwen-3.8-27b      <i>← le modèle utilisé</i>
+<span class="fm">---</span>
+
+Tu es le <b>Test Engineer</b>.      <i>← son prompt</i>
+## Mission                       <i>  de rôle, en</i>
+Vérifier que…                    <i>  français</i></pre>
+        <p>L'en-tête (entre les <code>---</code>) est lu par l'outil ; le reste est la <strong>consigne</strong> envoyée au modèle de langage.</p>
+      </section>
+    </div>
+
+    <h3>Ici et dans Claude Code</h3>
+    <table class="comparaison">
+      <thead><tr><th></th><th>Dans Claude Code</th><th>Dans la Fabrique</th></tr></thead>
+      <tbody>
+        <tr><th>L'orchestrateur</th><td>un modèle de langage qui lit <code>CLAUDE.md</code></td><td>un programme JavaScript qui suit <code>CLAUDE.md</code> (<code>orchestrateur.js</code>)</td></tr>
+        <tr><th>Les agents</th><td>des sous-agents Claude</td><td>Qwen 3.8 (université de Reims), avec le fichier <code>.md</code> de l'agent comme consigne</td></tr>
+        <tr><th>Le contexte isolé</th><td>chaque sous-agent démarre avec un contexte vierge</td><td>chaque appel ne reçoit que les fichiers autorisés (liste fixée côté serveur)</td></tr>
+        <tr><th>Les outils</th><td>Read, Write, Bash… réellement utilisés par l'agent</td><td>simulés : la Fabrique écrit les fichiers, votre navigateur exécute les tests</td></tr>
+        <tr><th>Les tests</th><td><code>node --test</code> lancé par le Test Engineer</td><td>exécutés dans votre navigateur, sur une version publiée dans <code>versiontest/</code>, avec une horloge simulée</td></tr>
+      </tbody>
+    </table>
+  </dialog>
+</body>
+</html>

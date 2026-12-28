@@ -1,0 +1,123 @@
+/* La Fabrique 3D — la scène occupe tout l'espace ; les panneaux se posent dessus. */
+.trois-d { font-size: .62em; vertical-align: 4px; color: #fff; background: #ea580c; border-radius: 6px; padding: 2px 7px; letter-spacing: .03em; }
+.entete { padding: 9px 18px; position: relative; z-index: 20; }
+.marque p { display: none; }
+.besoin textarea { font-size: .85rem; line-height: 1.35; }
+
+.atelier { position: relative; display: block; overflow: hidden; --droite: 0px; }
+.scene3d { position: absolute; inset: 0; background: linear-gradient(#f7f1e4, #e2d6bf); }
+.scene3d canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.scene3d canvas:active { cursor: grabbing; }
+.sans-3d .scene3d { display: grid; place-items: center; padding: 20% 60% 20% 24px; color: var(--encre-douce); font-weight: 600; }
+.sans-3d .etiquettes { display: none; }
+
+/* ——— Étiquettes au-dessus des personnages ——— */
+.etiquettes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.etiquette {
+  all: unset; box-sizing: border-box; position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: auto; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 5px; will-change: transform; z-index: 1;
+}
+.etiquette-nom {
+  display: flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 800; font-size: .84rem; line-height: 1.2;
+  background: rgb(255 253 248 / .94); border: 2px solid var(--c); border-radius: 999px; padding: 3px 10px; box-shadow: 0 2px 8px rgb(31 36 48 / .16);
+}
+.etiquette:hover .etiquette-nom, .etiquette:focus-visible .etiquette-nom { background: var(--c); color: #fff; }
+.etiquette:focus-visible .etiquette-nom { outline: 3px solid var(--encre); outline-offset: 2px; }
+.etiquette .badge { margin: 0; vertical-align: 0; }
+.etiquette .carte-etat { margin: 0; padding: 1px 7px; font-size: .64rem; }
+.etiquette[data-etat="attente"] .carte-etat, .etiquette[data-etat="attente"] .bulle { display: none; }
+.etiquette[data-etat="travail"] { z-index: 3; }
+.etiquette[data-etat="travail"] .carte-etat { background: var(--c); color: #fff; }
+.etiquette[data-etat="fini"] .carte-etat, .etiquette[data-etat="ok"] .carte-etat { background: #dcfce7; color: var(--ok); }
+.etiquette[data-etat="ko"] .carte-etat { background: #fee2e2; color: var(--ko); }
+.etiquette[data-etat="erreur"] .carte-etat { background: var(--ko); color: #fff; }
+.etiquette .bulle {
+  position: relative; max-width: 250px; min-height: 0; margin: 0 0 4px; padding: 6px 11px; border-radius: 12px; background: #fff; color: var(--encre);
+  font-size: .84rem; font-weight: 600; line-height: 1.28; text-align: center; box-shadow: 0 4px 14px rgb(31 36 48 / .2);
+}
+.etiquette .bulle:empty { display: none; }
+.etiquette .bulle::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -7px; border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
+.etiquette[data-etat="fini"] .bulle, .etiquette[data-etat="ok"] .bulle { display: none; }
+.chef { flex-direction: column; border: 0; padding: 0; font-weight: inherit; color: var(--encre); z-index: 2; }
+.porte {
+  font: 700 .84rem var(--mono); background: #fff; border: 2px solid var(--encre); border-radius: 8px; padding: 3px 9px; white-space: nowrap;
+  box-shadow: 0 6px 16px rgb(0 0 0 / .2);
+}
+
+/* ——— Bandeau d'annonce et barre du bas ——— */
+.bandeau {
+  position: absolute; z-index: 5; top: 12px; left: 14px; max-width: min(600px, calc(100% - var(--droite) - 28px));
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  background: rgb(255 253 248 / .94); border: 1.5px solid var(--trait); border-radius: var(--rayon); padding: 9px 15px; box-shadow: var(--ombre);
+}
+.annonce { flex: 1 1 100%; min-width: 0; }
+.annonce-ligne { font-size: 1.04rem; }
+.annonce-mission { font-size: .93rem; }
+.boucle, .boucle.active { all: unset; display: none; }
+.boucle.active { display: inline-block; background: #fee2e2; color: var(--ko); font-weight: 800; font-size: .8rem; border-radius: 999px; padding: 4px 12px; }
+.boucle::before { content: none; }
+.boucle span { all: unset; }
+.barre-bas {
+  position: absolute; z-index: 5; left: 14px; bottom: 12px; max-width: calc(100% - var(--droite) - 28px);
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-start; pointer-events: none;
+}
+.barre-bas > * { pointer-events: auto; }
+.outils-vue { display: flex; gap: 8px; }
+.outils-vue .bouton-secondaire { box-shadow: var(--ombre); font-size: .88rem; }
+.etapes li { box-shadow: 0 1px 4px rgb(31 36 48 / .1); }
+
+/* ——— Accueil ——— */
+.accueil {
+  position: absolute; z-index: 6; left: 14px; bottom: 100px; width: min(400px, calc(100% - 28px)); padding: 14px 20px;
+  background: rgb(255 253 248 / .95); border: 1.5px solid var(--trait); box-shadow: var(--ombre); font-size: .93rem;
+}
+.accueil h2 { margin: 0 30px 6px 0; font-size: 1.12rem; }
+.accueil ul { list-style: none; margin: 0; padding: 0; }
+.accueil .fermer { width: 30px; height: 30px; }
+.accueil .astuce { margin: 8px 0 0; font-size: .86rem; }
+
+/* ——— Fichiers et journal ——— */
+.explorateur {
+  position: absolute; z-index: 8; left: 14px; top: var(--haut, 100px); bottom: var(--bas, 100px); width: 262px; border: 1.5px solid var(--trait); border-radius: var(--rayon);
+  background: rgb(248 245 238 / .97); box-shadow: var(--ombre);
+}
+.explorateur[hidden] { display: none; }
+
+/* ——— Panneau du travail en direct ——— */
+.panneau { position: absolute; z-index: 7; top: 12px; right: 14px; bottom: 12px; width: min(48%, 860px); display: flex; transition: transform .35s ease; }
+.panneau[data-nombre="0"] { display: none; }
+.panneau[data-nombre="2"] { width: min(56%, 1080px); }
+.panneau.large { width: min(66%, 1240px); }
+.panneau.reduit { transform: translateX(calc(100% + 14px)); }
+.panneau .fenetres { flex: 1; min-width: 0; }
+.panneau .fenetres[data-nombre="2"] { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+.bascule {
+  position: absolute; left: -30px; top: 50%; margin-top: -30px; width: 30px; height: 60px; border: 1.5px solid var(--trait); border-right: 0;
+  border-radius: 12px 0 0 12px; background: var(--papier); color: var(--encre); font-size: .8rem; box-shadow: -4px 4px 12px rgb(31 36 48 / .1);
+}
+.bascule:hover { background: #fff3dc; }
+.controle { gap: 10px 18px; }
+.panneau .pied { flex: none; max-height: 40%; overflow: auto; }
+.panneau .notes { max-height: none; }
+.panneau .bilan { grid-template-columns: 1fr; }
+@media (min-width: 1500px) { .panneau .bilan { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }
+
+/* ——— Petits écrans ——— */
+@media (max-width: 900px) {
+  .entete { grid-template-columns: minmax(0, 1fr); padding: 8px 12px; gap: 8px; }
+  .annonce-mission, .accueil .astuce { display: none; }
+  .marque svg { width: 30px; height: 30px; }
+  .besoin-ligne { flex-wrap: wrap; gap: 8px; }
+  .besoin textarea { flex: 1 1 100%; min-width: 0; }
+  .besoin-ligne .bouton-principal { flex: 1 1 100%; padding: .55em 1em; }
+  .reglages { flex-wrap: wrap; }
+  .panneau, .panneau[data-nombre="2"], .panneau.large { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; height: 56%; }
+  .panneau.reduit { transform: translateY(calc(100% + 8px)); }
+  .bascule { left: 50%; top: -28px; margin: 0 0 0 -30px; width: 60px; height: 28px; border-radius: 12px 12px 0 0; border: 1.5px solid var(--trait); border-bottom: 0; }
+  .panneau .fenetres[data-nombre="2"] { overflow: auto; grid-template-rows: auto; }
+  .fenetre { min-height: 0; }
+  .panneau .fenetres[data-nombre="2"] .fenetre { min-height: 380px; }
+  .accueil { bottom: 12px; }
+  .barre-bas .etapes { display: none; }
+  .etiquette-nom { font-size: .7rem; padding: 2px 7px; }
+}
