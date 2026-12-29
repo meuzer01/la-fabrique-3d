@@ -122,6 +122,8 @@ Ouvrir `index.html` directement ne suffit pas : les modules JavaScript ont besoi
    Une demande refusée par l'agent de sécurité et les rejeux ne comptent pas. Une fois la limite atteinte, le mot de passe ne fonctionne plus ;
    pour remettre son compteur à zéro, supprimer `donnees/comptes/<id>.json`.
 
+   Dans `indice`, noter les 2 premiers caractères du mot de passe : c'est ce qu'affichera l'historique des visites.
+
 5. Créer deux secrets différents avec la commande ci-dessous : `secret_comptes`, dans `config.php` seulement, et `jeton_acces`, à mettre à l'identique
    dans `config.php` et dans `/etc/apache2/fabrique3d-jeton.conf` (une seule ligne : `Define FABRIQUE3D_JETON <le jeton>`) :
 
@@ -141,6 +143,14 @@ Ouvrir `index.html` directement ne suffit pas : les modules JavaScript ont besoi
 
 7. Configurer Apache à partir de [`apache-exemple.conf`](apache-exemple.conf), qui filtre les accès et bloque le PHP dans les sites générés.
 
+### L'historique des visites
+
+La page `/stats` liste les visites des deux modes : date et heure, page, compte utilisé (2 premiers caractères du mot de passe), adresse IP et temps
+passé, l'onglet affiché à l'écran. Elle a son propre mot de passe, dont le hachage va dans `config.php`, ligne `stats_hash` (vide : la page est fermée).
+
+Une adresse IP est une **donnée personnelle** : informez vos visiteurs. L'historique (`donnees/visites/`, un fichier par jour) est effacé après 6 mois ;
+la durée se règle dans `lib/visites.php`.
+
 `config.php` et la clé sont **hors du dossier public** et ignorés par Git. La clé n'est **jamais envoyée au navigateur** :
 la page appelle `public/api/agent.php`, qui l'ajoute côté serveur.
 
@@ -159,7 +169,8 @@ Il désactive alors le mot de passe : à n'utiliser que sur votre machine.
 | `public/js/scene/decor.js` | la salle, le bureau central, la boîte aux lettres |
 | `public/js/scene/chemins.js` | la recherche de chemin (A*) : l'orchestrateur contourne les bureaux |
 | `public/js/scene/outils3d.js` | les outils de modélisation |
-| `public/api/`, `lib/` | la partie serveur du mode normal : appel à l'IA, publication, démos, connexion |
+| `public/api/`, `lib/` | la partie serveur du mode normal : appel à l'IA, publication, démos, connexion, visites |
+| `public/stats/` | la page de l'historique des visites |
 | `public/projet/` | `CLAUDE.md` et les fichiers des agents : en mode normal, ce sont les consignes exactes envoyées à l'IA |
 | `scenario-etudiant/` | les textes du scénario ; après modification : `node outils/construire-scenario.mjs` |
 

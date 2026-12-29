@@ -95,19 +95,20 @@ function poser_cookies_acces(string $jeton, string $compte, int $expiration): vo
 // Une démo est comptée quand l'agent de sécurité accepte la demande : une demande refusée ne coûte rien.
 // Pour remettre un compteur à zéro, supprimez son fichier.
 
-// Lit le compteur, le modifie si besoin avec $modifier (sous verrou), et renvoie ce que $modifier renvoie.
-function avec_compteur(array $compte, callable $modifier): mixed
+// Lit un fichier JSON de donnees/, le modifie si besoin avec $modifier (sous verrou), et renvoie
+// ce que $modifier renvoie. Renvoie null si le fichier ne peut pas être ouvert.
+function avec_donnees(string $chemin, callable $modifier): mixed
 {
-    $dossier = RACINE . '/donnees/comptes';
-    if (!is_dir($dossier)) {
-        @mkdir($dossier, 0775, true);
+    $fichier = RACINE . "/donnees/$chemin";
+    if (!is_dir(dirname($fichier))) {
+        @mkdir(dirname($fichier), 0775, true);
     }
-    $f = fopen("$dossier/{$compte['id']}.json", 'c+');
+    $f = @fopen($fichier, 'c+');
     if ($f === false) {
-        repondre_json(['erreur' => 'Le compteur de démos est illisible sur le serveur.'], 500); // dans le doute, on refuse
+        return null;
     }
     flock($f, LOCK_EX);
-    $etat = (json_decode((string) stream_get_contents($f), true) ?: []) + ['utilisees' => 0, 'ouvertes' => []];
+    $etat = json_decode((string) stream_get_contents($f), true) ?: [];
     $avant = $etat;
     $resultat = $modifier($etat);
     if ($etat !== $avant) {
@@ -118,6 +119,14 @@ function avec_compteur(array $compte, callable $modifier): mixed
     flock($f, LOCK_UN);
     fclose($f);
     return $resultat;
+}
+
+function avec_compteur(array $compte, callable $modifier): mixed
+{
+    return avec_donnees("comptes/{$compte['id']}.json", function (array &$etat) use ($modifier): mixed {
+        $etat += ['utilisees' => 0, 'ouvertes' => []];
+        return $modifier($etat);
+    }) ?? repondre_json(['erreur' => 'Le compteur de démos est illisible sur le serveur.'], 500); // dans le doute, on refuse
 }
 
 // Nombre de démos restantes, ou null si le mot de passe est sans limite.

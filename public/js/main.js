@@ -4,6 +4,7 @@
 import { AGENTS, ORCHESTRATEUR, ETAPES, OUTILS, TOUS_LES_OUTILS, ENTETE, CRITERES_SECURITE, IDEES, avatar } from './contenu.js';
 import { echapper, markdown, colorer, codeNumerote, langageDe } from './rendu.js';
 import { orchestrer, lireReponseDuDeveloppeur, lireRevue, lireBugsSecrets, CORRECTIONS_AVANT_ALERTE } from './orchestrateur.js';
+import { suivreLaVisite } from './visite.js';
 import * as ia from './ia.js';
 
 const $ = (selecteur, parent = document) => parent.querySelector(selecteur);
@@ -1239,6 +1240,7 @@ async function initialiser() {
     location.replace(`/connexion.html?retour=${encodeURIComponent(location.pathname)}`);
     return;
   }
+  suivreLaVisite(ETUDIANT ? 'etudiant' : 'normal');
   ia.quandIncident((message) => ui.note(message));
   construireEtiquettes();
   dessinerEtapes();

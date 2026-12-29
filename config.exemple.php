@@ -14,10 +14,14 @@ return [
     //   php -r 'echo password_hash("votre-mot-de-passe", PASSWORD_DEFAULT), "\n";'
     // id : un nom court en minuscules, sans point. demos_max : nombre de démos permises, au total,
     // pour toutes les personnes qui utilisent ce mot de passe (null = sans limite).
+    // indice : les 2 premiers caractères du mot de passe, pour le reconnaître dans la page /stats.
     'comptes' => [
-        ['id' => 'enseignant', 'hash' => '', 'demos_max' => null],
-        ['id' => 'invites',    'hash' => '', 'demos_max' => 10],
+        ['id' => 'enseignant', 'indice' => '', 'hash' => '', 'demos_max' => null],
+        ['id' => 'invites',    'indice' => '', 'hash' => '', 'demos_max' => 10],
     ],
+
+    // Hachage du mot de passe de la page /stats (historique des visites). Vide : la page est fermée.
+    'stats_hash' => '',
 
     // Deux secrets différents (64 caractères hexadécimaux chacun : openssl rand -hex 32).
     // - jeton_acces : le MÊME doit figurer dans /etc/apache2/fabrique3d-jeton.conf (Define FABRIQUE3D_JETON …) ;
